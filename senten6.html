@@ -95,6 +95,11 @@ input[type=password]:focus,input[type=text]:focus{border-color:var(--accent2);}
 .icon-btn:active{opacity:.8;}
 
 /* ── PRACTICE ── */
+select{
+  width:100%;padding:13px 14px;font:15px 'DM Sans',sans-serif;
+  border:1px solid var(--border);border-radius:10px;
+  background:var(--surface2);color:var(--text);outline:none;
+}
 .gen-btn{
   width:100%;height:48px;margin-top:10px;border:none;border-radius:10px;
   background:var(--accent2);color:#fff;font:600 15px 'DM Sans',sans-serif;cursor:pointer;
@@ -234,7 +239,7 @@ input[type=password]:focus,input[type=text]:focus{border-color:var(--accent2);}
   <!-- PRACTICE -->
   <div class="card">
     <div class="card-label">Technique</div>
-    <div class="chunks-strip" id="techButtons"></div>
+    <select id="techSelect"></select>
     <div class="card-label" style="margin-top:12px">Topic (optional)</div>
     <input type="text" id="topicInput" placeholder="e.g. job interview, shopping, office call">
     <button class="gen-btn" id="genBtn">✨ New sentences</button>
@@ -273,15 +278,58 @@ let sentences=[],playing=false,speakAborted=false;
 let voices=[];
 let jobId=0; // lets an old AI request or playback be ignored
 
-const TECHNIQUES = {
-  "Mix":"Use all four techniques below, an equal number of each.",
-  "Launch Pads":"Launch Pads: start each sentence with a ready opener that buys thinking time, e.g. 'The thing is,', 'To be honest,', 'What I mean is,'.",
-  "Subject + Verb First":"Subject + Verb First: open with a clear subject and verb ('I need...', 'She works...'), then add details after them.",
-  "Live Repairs":"Live Repairs: show a speaker correcting themselves mid-sentence, e.g. '..., sorry, I mean ...', '..., or rather, ...', 'let me put it another way'.",
-  "High-Utility Chunks":"High-Utility Chunks: build each sentence around a very common multi-word phrase, e.g. 'I was wondering if', 'it depends on', 'I'm used to'."
-};
+const TECHNIQUES = [
+  "Launch Pads",
+  "Subject + Verb First",
+  "Live Repairs",
+  "High-Utility Chunks",
+  "Softeners & Cushions",
+  "Buying Thinking Time",
+  "Quick Pivots & Topic Shifts",
+  "Natural Closers & Check-ins",
+  "Hedging & Speculation",
+  "Reality Checks",
+  "Pushback & Disagreement",
+  "Ownership & Accountability",
+  "Micro-Clarifications",
+  "Echo Confirmations",
+  "Contrast Bridges",
+  "Cause-and-Effect Hooks",
+  "Priority Framing",
+  "Scope Boundaries",
+  "Status Updates",
+  "Expectation Setting",
+  "Low-Stakes Proposals",
+  "Trade-Off Callouts",
+  "Permission Requests",
+  "Tactful Corrections",
+  "Empathy Anchors",
+  "Skepticism Markers",
+  "Confidence Boosters",
+  "Recap & Synthesis",
+  "Floor-Holding Phrases",
+  "Exit Ramps",
+  "Callback References",
+  "Sanity Checks"
+];
 let technique = localStorage.getItem("technique")||"Mix";
-if(!TECHNIQUES[technique]) technique="Mix";
+if(technique!=="Mix" && !TECHNIQUES.includes(technique)) technique="Mix";
+
+// Mix takes the next 8 from a shuffled queue, so all techniques come up in turn.
+function nextMix(){
+  const queue = readStore("mix_queue").filter(t=>TECHNIQUES.includes(t));
+  if(queue.length<8){
+    const rest = TECHNIQUES.filter(t=>!queue.includes(t));
+    for(let i=rest.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [rest[i],rest[j]] = [rest[j],rest[i]];
+    }
+    queue.push(...rest);
+  }
+  const picked = queue.splice(0,8);
+  localStorage.setItem("mix_queue",JSON.stringify(queue));
+  return picked;
+}
 
 // Cheapest first. The next one is used only if a model is unavailable to your key.
 const MODELS = ["gemini-2.5-flash-lite","gemini-3.1-flash-lite","gemini-3.5-flash-lite"];
@@ -348,15 +396,15 @@ function readStore(key){
 }
 
 function renderTechniques(){
-  const c = document.getElementById("techButtons");
+  const c = document.getElementById("techSelect");
   c.innerHTML="";
-  Object.keys(TECHNIQUES).forEach(name=>{
-    const b = document.createElement("button");
-    b.className = "c-btn tech"+(name===technique?" active":"");
-    b.textContent = name;
-    b.onclick = ()=>{ technique=name; localStorage.setItem("technique",name); renderTechniques(); };
-    c.appendChild(b);
+  ["Mix",...TECHNIQUES].forEach(name=>{
+    const o = document.createElement("option");
+    o.value = name; o.textContent = name;
+    c.appendChild(o);
   });
+  c.value = technique;
+  c.onchange = ()=>{ technique=c.value; localStorage.setItem("technique",technique); };
 }
 
 function renderList(){
@@ -435,6 +483,12 @@ function getBestVoice(lang){
 }
 
 /* ═══════════════════════════════ AI ════════════════════════════════ */
+// Counts words, ignoring stand-alone dashes and dots
+function wordsOk(text){
+  const n = String(text).split(/\s+|—/).filter(w=>/[A-Za-z0-9]/.test(w)).length;
+  return n>=8 && n<=14;
+}
+
 async function generate(){
   if(!GEMINI_KEY){ alert("Enter Gemini API key first"); return; }
 
@@ -447,19 +501,23 @@ async function generate(){
   setStatus("Thinking…");
 
   const used = readStore("used");
+  const task = technique==="Mix"
+    ? "Write one sentence for each of these techniques: "+nextMix().join("; ")
+    : "All 8 sentences must use this technique: "+technique;
   const prompt = `You are a spoken English coach for a Hindi speaker.
 Write 8 natural, everyday English sentences to practise speaking aloud.
 TOPIC: ${topic||"daily life"}
-TECHNIQUE: ${technique==="Mix" ? TECHNIQUES.Mix+"\n"+Object.values(TECHNIQUES).slice(1).join("\n") : TECHNIQUES[technique]}
+${task}
 RULES:
-1. Each sentence is 6-14 words, simple and conversational
+1. Each "en" sentence MUST be 8-14 words, simple and conversational
+   Vary the wording: no two sentences may use the same opener or signature phrase
 2. "hi" is a natural Hindi translation in Devanagari
 3. "tech" is the technique name used
 4. "part" is the exact words copied from "en" that show the technique
 5. Do not repeat these: ${used.join(" | ")}
 
 Return ONLY a JSON array like:
-[{"tech":"Launch Pads","hi":"...","en":"...","part":"..."}]`;
+[{"tech":"<technique name>","hi":"...","en":"...","part":"..."}]`;
 
   for(const model of MODELS){
     for(let attempt=0;attempt<3;attempt++){
@@ -483,8 +541,8 @@ Return ONLY a JSON array like:
         if(!data.candidates) throw new Error("No candidates: "+JSON.stringify(data));
         let raw = data.candidates[0].content.parts[0].text;
         raw = raw.substring(raw.indexOf("["),raw.lastIndexOf("]")+1);
-        const parsed = JSON.parse(raw);
-        if(!Array.isArray(parsed)||parsed.length<3||!parsed.every(x=>x&&x.hi&&x.en)) throw new Error("Bad reply");
+        const parsed = JSON.parse(raw).filter(x=>x&&x.hi&&x.en&&wordsOk(x.en));
+        if(parsed.length<6) throw new Error("Too few 8-14 word sentences");
         if(job!==jobId) return;
         sentences = parsed;
         current = 0;
