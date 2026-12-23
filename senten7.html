@@ -628,16 +628,12 @@ Write 10 natural, everyday English sentences to practise speaking aloud.
 TOPIC: ${topic||"daily life"}
 ${task}
 RULES:
-1. Each "en" sentence MUST be 8-14 words, simple and conversational
+1. Each "en" sentence MUST aim for ~12 words, simple and conversational
    Vary the wording: no two sentences may use the same opener or signature phrase
    Sound like friends or colleagues talking: use contractions and everyday words
    Never write textbook, essay or presentation language
    Each sentence must fit a concrete everyday moment and clearly show its technique
-2. "hi" is how people really say it in spoken Hindi (Devanagari); use common English words like "idea" or "meeting" instead of bookish Hindi
-3. "tech" is the technique name used
-4. "part" is the exact words copied from "en" that show the technique
-5. Do not repeat these: ${used.join(" | ")}
-
+   "hi": natural spoken Hindi (Devanagari, Hinglish-friendly) that matches the EXACT meaning of "en"—do not add, drop, or change any details.
 Return ONLY a JSON array like:
 [{"tech":"<technique name>","hi":"...","en":"...","part":"..."}]`;
 
