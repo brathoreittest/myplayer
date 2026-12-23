@@ -632,7 +632,7 @@ async function showSentence(s,run){
   if(stopped()) return;
 
   setStatus("Your turn: say it in English");
-  await sleep(6000);
+  await sleep(8000);
   if(stopped()) return;
 
   setStatus("Line "+(current+1)+" of "+sentences.length);
@@ -642,7 +642,7 @@ async function showSentence(s,run){
   await speakText(s.en,"en-US");
   if(stopped()) return;
 
-  await sleep(2500);
+  await sleep(4500);
 }
 
 /* ═══════════════════════════════ SPEECH (Android safe) ══════════════ */
@@ -667,7 +667,7 @@ function speakText(text,lang){
       const words = text.split(" ").length;
       const wd = setTimeout(()=>{
         speechSynthesis.cancel(); finish();
-      }, Math.max(words*660,3500)+2000);
+      }, Math.max(words*660,3500)+4000);
 
       u.onend   = finish;
       u.onerror = finish; // "interrupted" on cancel is normal on Android
