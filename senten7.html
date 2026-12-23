@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SubTrainer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+Devanagari:wght@400;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0f;
+  --surface:#13131a;
+  --surface2:#1c1c28;
+  --border:#2a2a3d;
+  --accent:#ff3c5f;
+  --accent2:#7c5cff;
+  --text:#f0f0f8;
+  --muted:#6b6b8a;
+  --radius:14px;
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+
+html,body{
+  height:100%;
+  background:var(--bg);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  overflow-x:hidden;
+  overscroll-behavior:none;
+}
+
+/* ── HEADER ── */
+.header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 16px 12px;
+  border-bottom:1px solid var(--border);
+  background:var(--bg);
+  position:sticky;top:0;z-index:50;
+}
+.logo{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:28px;letter-spacing:3px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.status-pill{
+  font-size:11px;font-weight:600;letter-spacing:.4px;
+  padding:5px 11px;border-radius:20px;
+  background:var(--surface2);color:var(--muted);
+  border:1px solid var(--border);
+  max-width:165px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* ── SCROLL BODY ── */
+.scroll-body{
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  padding:14px 14px calc(240px + var(--safe-bottom));
+}
+
+/* ── CARD ── */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px;
+  margin-bottom:12px;
+}
+.card-label{
+  font-size:10px;font-weight:600;letter-spacing:1.2px;
+  text-transform:uppercase;color:var(--muted);
+  margin-bottom:10px;
+}
+
+/* ── INPUT ROW ── */
+.input-row{display:flex;gap:8px;align-items:center;}
+input[type=password],input[type=text]{
+  flex:1;width:100%;padding:13px 14px;font-size:15px;
+  border:1px solid var(--border);border-radius:10px;
+  background:var(--surface2);color:var(--text);
+  font-family:inherit;outline:none;
+  -webkit-appearance:none;appearance:none;
+}
+input[type=password]:focus,input[type=text]:focus{border-color:var(--accent2);}
+
+.icon-btn{
+  width:50px;height:50px;border:none;border-radius:10px;
+  background:var(--accent2);color:#fff;font-size:20px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;flex-shrink:0;
+}
+.icon-btn:active{opacity:.8;}
+
+/* ── PRACTICE ── */
+input[type=range]{width:100%;height:30px;accent-color:var(--accent2);}
+.slider-row{display:flex;justify-content:space-between;font-size:13px;margin-top:10px;}
+.plain-btn{
+  flex:1;height:44px;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface2);color:var(--text);font:600 13px 'DM Sans',sans-serif;cursor:pointer;
+}
+select{
+  width:100%;padding:13px 14px;font:15px 'DM Sans',sans-serif;
+  border:1px solid var(--border);border-radius:10px;
+  background:var(--surface2);color:var(--text);outline:none;
+}
+.sub-tag{font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:4px;min-height:16px;}
+.sub-en mark{background:none;color:#ffb3c0;font-weight:600;}
+
+/* ── CHUNKS STRIP ── */
+.chunks-wrap{overflow:hidden;}
+.chunks-strip{
+  display:flex;gap:7px;
+  overflow-x:auto;-webkit-overflow-scrolling:touch;
+  padding:2px 0 4px;scrollbar-width:none;
+}
+.chunks-strip::-webkit-scrollbar{display:none;}
+.c-btn{
+  flex:0 0 auto;min-width:46px;height:38px;
+  border:1px solid var(--border);border-radius:8px;
+  background:var(--surface2);color:var(--muted);
+  font-size:13px;font-weight:600;cursor:pointer;
+}
+.c-btn.tech{padding:0 12px;}
+.c-btn.done{background:#152015;border-color:#2a452a;color:#5a9a5a;}
+.c-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.c-btn:active{opacity:.7;}
+
+/* ── BOTTOM BAR ── */
+.bottom-bar{
+  position:fixed;bottom:0;left:0;right:0;z-index:100;
+  background:var(--bg);
+  border-top:1px solid var(--border);
+  padding-bottom:var(--safe-bottom);
+}
+
+/* Progress */
+.progress-bar{height:3px;background:var(--surface2);}
+.progress-fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  transition:width .5s ease;width:0%;
+}
+
+/* Subtitle */
+.sub-area{
+  padding:14px 18px 10px;
+  min-height:106px;
+  display:flex;flex-direction:column;
+  justify-content:center;align-items:center;
+  text-align:center;
+}
+.sub-hi{
+  font-family:'Noto Sans Devanagari',sans-serif;
+  font-size:23px;font-weight:600;line-height:1.5;
+  color:#fff;opacity:0;transition:opacity .35s ease;min-height:34px;
+}
+.sub-en{
+  font-size:15px;line-height:1.5;
+  color:#9090b8;margin-top:6px;
+  opacity:0;transition:opacity .35s ease;min-height:22px;
+}
+.sub-hi.show,.sub-en.show{opacity:1;}
+
+/* Controls */
+.ctrl-row{
+  display:flex;align-items:center;gap:9px;
+  padding:10px 14px 12px;
+}
+.nav-btn{
+  width:52px;height:52px;
+  border:1px solid var(--border);border-radius:13px;
+  background:var(--surface2);color:var(--text);
+  font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.nav-btn:active{background:var(--border);}
+
+.play-btn{
+  flex:1;height:52px;border:none;border-radius:13px;
+  background:linear-gradient(135deg,var(--accent) 0%,#c0003a 100%);
+  color:#fff;font-family:'Bebas Neue',sans-serif;
+  font-size:23px;letter-spacing:2.5px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 4px 22px rgba(255,60,95,.28);
+  transition:opacity .15s;
+}
+.play-btn:active{opacity:.82;}
+.play-btn.paused{
+  background:linear-gradient(135deg,var(--accent2) 0%,#4a2acc 100%);
+  box-shadow:0 4px 22px rgba(124,92,255,.28);
+}
+
+/* ── LOADING OVERLAY ── */
+.loading{
+  display:none;position:fixed;inset:0;z-index:200;
+  background:rgba(10,10,15,.88);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  align-items:center;justify-content:center;flex-direction:column;gap:16px;
+}
+.loading.show{display:flex;}
+.spinner{
+  width:46px;height:46px;border-radius:50%;
+  border:3px solid var(--border);border-top-color:var(--accent);
+  animation:spin .75s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-msg{font-size:15px;color:var(--muted);letter-spacing:.3px;}
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-msg" id="loadingText">Processing…</div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">SubTrainer</div>
+  <div class="status-pill" id="statusPill">Ready</div>
+</div>
+
+<!-- SCROLLABLE AREA -->
+<div class="scroll-body">
+
+  <!-- API KEY -->
+  <div class="card">
+    <div class="card-label">Gemini API Key</div>
+    <div class="input-row">
+      <input type="password" id="apiKeyInput" placeholder="Paste your Gemini key…">
+      <button class="icon-btn" id="saveKeyBtn">💾</button>
+    </div>
+  </div>
+
+  <!-- MODE -->
+  <div class="card">
+    <div class="card-label">Mode</div>
+    <select id="modeSelect">
+      <option value="new">New sentences</option>
+      <option value="revise">Revise saved sentences</option>
+    </select>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="card">
+    <div class="card-label">Technique</div>
+    <select id="techSelect"></select>
+    <div class="card-label" style="margin-top:12px">Topic (optional)</div>
+    <input type="text" id="topicInput" placeholder="e.g. job interview, shopping, office call">
+  </div>
+
+  <!-- SENTENCE LIST (hidden until generated) -->
+  <div class="card" id="chunkCard" style="display:none">
+    <div class="card-label">Sentences &mdash; <span id="chunkInfo"></span></div>
+    <div class="chunks-strip" id="chunkButtons"></div>
+  </div>
+
+  <!-- TIMING -->
+  <div class="card">
+    <div class="card-label">Timing &amp; speed</div>
+    <div class="slider-row"><span>Time to guess (after Hindi)</span><b id="thinkVal"></b></div>
+    <input type="range" id="think" min="3" max="30" step="1">
+    <div class="slider-row"><span>Rest (after English)</span><b id="restVal"></b></div>
+    <input type="range" id="rest" min="1" max="20" step="1">
+    <div class="slider-row"><span>Voice speed</span><b id="speedVal"></b></div>
+    <input type="range" id="speed" min="0.5" max="1.5" step="0.05">
+  </div>
+
+  <div class="card input-row">
+    <button class="plain-btn" id="resetBtn">↺ Reset settings</button>
+    <button class="plain-btn" id="clearBtn">🗑 Clear cache</button>
+  </div>
+
+</div><!-- /scroll-body -->
+
+<!-- FIXED BOTTOM BAR -->
+<div class="bottom-bar">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="sub-area">
+    <div class="sub-tag" id="tag"></div>
+    <div class="sub-hi" id="hindi"></div>
+    <div class="sub-en" id="english"></div>
+  </div>
+
+  <div class="ctrl-row">
+    <button class="nav-btn" id="prev">◀</button>
+    <button class="play-btn" id="toggle">▶ &nbsp;PLAY</button>
+    <button class="nav-btn" id="next">▶▶</button>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════ STATE ═══════════════════════════════ */
+let GEMINI_KEY = localStorage.getItem("gemini_key")||"";
+let current=0, finished=false;
+let sentences=[],playing=false,speakAborted=false;
+let voices=[];
+let jobId=0; // lets an old AI request or playback be ignored
+
+const TECHNIQUES = [
+  "Launch Pads",
+  "Subject + Verb First",
+  "Live Repairs",
+  "High-Utility Chunks",
+  "Softeners & Cushions",
+  "Buying Thinking Time",
+  "Quick Pivots & Topic Shifts",
+  "Natural Closers & Check-ins",
+  "Hedging & Speculation",
+  "Reality Checks",
+  "Pushback & Disagreement",
+  "Ownership & Accountability",
+  "Micro-Clarifications",
+  "Echo Confirmations",
+  "Contrast Bridges",
+  "Cause-and-Effect Hooks",
+  "Priority Framing",
+  "Scope Boundaries",
+  "Status Updates",
+  "Expectation Setting",
+  "Low-Stakes Proposals",
+  "Trade-Off Callouts",
+  "Permission Requests",
+  "Tactful Corrections",
+  "Empathy Anchors",
+  "Skepticism Markers",
+  "Confidence Boosters",
+  "Recap & Synthesis",
+  "Floor-Holding Phrases",
+  "Exit Ramps",
+  "Callback References",
+  "Sanity Checks"
+];
+let technique = localStorage.getItem("technique")||"Mix";
+if(technique!=="Mix" && !TECHNIQUES.includes(technique)) technique="Mix";
+
+// Mix takes the next 10 from a shuffled queue, so all techniques come up in turn.
+function nextMix(){
+  const queue = readStore("mix_queue").filter(t=>TECHNIQUES.includes(t));
+  if(queue.length<10){
+    const rest = TECHNIQUES.filter(t=>!queue.includes(t));
+    for(let i=rest.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [rest[i],rest[j]] = [rest[j],rest[i]];
+    }
+    queue.push(...rest);
+  }
+  const picked = queue.splice(0,10);
+  localStorage.setItem("mix_queue",JSON.stringify(queue));
+  return picked;
+}
+
+// Cheapest first. The next one is used only if a model is unavailable to your key.
+const MODELS = ["gemini-2.5-flash-lite","gemini-3.1-flash-lite","gemini-3.5-flash-lite"];
+
+const apiInput    = document.getElementById("apiKeyInput");
+const hindiBox    = document.getElementById("hindi");
+const englishBox  = document.getElementById("english");
+const toggleBtn   = document.getElementById("toggle");
+const statusPill  = document.getElementById("statusPill");
+const loadingDiv  = document.getElementById("loading");
+const loadingTxt  = document.getElementById("loadingText");
+const progressFill= document.getElementById("progressFill");
+const tagBox      = document.getElementById("tag");
+const topicInput  = document.getElementById("topicInput");
+
+if(GEMINI_KEY) apiInput.value = GEMINI_KEY;
+
+/* ═══════════════════════════════ UTILS ═══════════════════════════════ */
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+function setStatus(msg){ statusPill.textContent = msg; }
+
+function showLoading(msg){
+  loadingTxt.textContent = msg;
+  loadingDiv.classList.add("show");
+}
+function hideLoading(){ loadingDiv.classList.remove("show"); }
+
+function setProgress(frac){
+  progressFill.style.width = Math.min(Math.max(frac,0),1)*100+"%";
+}
+
+function fade(el,text){
+  return new Promise(r=>{
+    el.classList.remove("show");
+    setTimeout(()=>{ el.textContent=text; el.classList.add("show"); r(); },260);
+  });
+}
+
+/* ═══════════════════════════════ API KEY ═════════════════════════════ */
+document.getElementById("saveKeyBtn").onclick = ()=>{
+  const k = apiInput.value.trim();
+  if(!k){ setStatus("Enter key!"); return; }
+  localStorage.setItem("gemini_key",k);
+  GEMINI_KEY = k;
+  setStatus("Key saved ✅");
+};
+
+/* ═══════════════════════════════ WAKE LOCK ═══════════════════════════ */
+let wakeLock=null;
+async function enableWakeLock(){
+  try{
+    if(wakeLock && !wakeLock.released) return;
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener?.('release',()=>{
+      if(playing && document.visibilityState==="visible") enableWakeLock();
+    });
+  }catch(e){ setStatus("⚠️ Can't keep screen awake"); }
+}
+function releaseWakeLock(){
+  try{ wakeLock?.release(); }catch(e){}
+  wakeLock=null;
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible" && playing) enableWakeLock();
+});
+
+/* ═══════════════════════════════ SETTINGS ═══════════════════════════ */
+const DEFAULTS = {think:9, rest:4, speed:0.85};
+const settings = {...DEFAULTS};
+let mode = localStorage.getItem("mode")==="revise" ? "revise" : "new";
+const modeSelect = document.getElementById("modeSelect");
+
+function showSettings(){
+  Object.keys(DEFAULTS).forEach(k=>{
+    document.getElementById(k).value = settings[k];
+    document.getElementById(k+"Val").textContent = settings[k]+(k==="speed"?"×":" s");
+  });
+}
+Object.keys(DEFAULTS).forEach(k=>{
+  const saved = Number(localStorage.getItem("set_"+k));
+  if(saved) settings[k]=saved;
+  document.getElementById(k).oninput = e=>{
+    settings[k]=Number(e.target.value);
+    localStorage.setItem("set_"+k,settings[k]);
+    showSettings();
+  };
+});
+
+/* ═══════════════════════════════ HISTORY (last 50) ═════════════════ */
+function remember(item){
+  const list = readStore("history").filter(x=>x.en!==item.en);
+  list.push(item);
+  while(list.length>50) list.shift();
+  while(list.length){
+    try{ localStorage.setItem("history",JSON.stringify(list)); return; }
+    catch(e){ list.shift(); }   // storage full: keep fewer
+  }
+}
+
+function loadMode(){
+  stopPlayback();
+  releaseWakeLock();
+  finished = false;
+  if(mode==="revise"){
+    sentences = readStore("history");
+    current = 0;
+    setStatus(sentences.length ? sentences.length+" saved lines" : "Nothing saved yet");
+  } else {
+    sentences = readStore("last_set_v2");
+    current = Number(localStorage.getItem("last_sentence"))||0;
+    if(current>=sentences.length) current=0;
+    setStatus("Ready");
+  }
+  renderList();
+  setPlayState(false);
+}
+
+modeSelect.onchange = ()=>{
+  mode = modeSelect.value;
+  localStorage.setItem("mode",mode);
+  loadMode();
+};
+
+document.getElementById("resetBtn").onclick = ()=>{
+  Object.assign(settings,DEFAULTS);
+  Object.keys(DEFAULTS).forEach(k=>localStorage.removeItem("set_"+k));
+  technique="Mix"; mode="new"; topicInput.value="";
+  ["technique","topic","mode"].forEach(k=>localStorage.removeItem(k));
+  modeSelect.value=mode;
+  showSettings();
+  renderTechniques();
+  loadMode();
+  setStatus("Settings reset");
+};
+
+document.getElementById("clearBtn").onclick = ()=>{
+  if(!confirm("Delete saved sentences and cached data? Your API key stays.")) return;
+  stopPlayback();
+  ["history","last_set_v2","used_v2","mix_queue","last_sentence",
+   "last_set","used","srt_data","srt_name","last_chunk"].forEach(k=>localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k=>k.startsWith("tr_")).forEach(k=>localStorage.removeItem(k));
+  loadMode();
+  setStatus("Cache cleared");
+};
+
+/* ═══════════════════════════════ LIST ═══════════════════════════════ */
+function readStore(key){
+  try{ return JSON.parse(localStorage.getItem(key))||[]; }catch(e){ return []; }
+}
+
+function renderTechniques(){
+  const c = document.getElementById("techSelect");
+  c.innerHTML="";
+  ["Mix",...TECHNIQUES].forEach(name=>{
+    const o = document.createElement("option");
+    o.value = name; o.textContent = name;
+    c.appendChild(o);
+  });
+  c.value = technique;
+  c.onchange = ()=>{ technique=c.value; localStorage.setItem("technique",technique); needNewSet(); };
+}
+
+function renderList(){
+  const c = document.getElementById("chunkButtons");
+  c.innerHTML="";
+  document.getElementById("chunkCard").style.display = sentences.length?"block":"none";
+  document.getElementById("chunkInfo").textContent = sentences.length+" lines";
+  sentences.forEach((_,i)=>{
+    const b = document.createElement("button");
+    b.className = "c-btn"+(i===current?" active":i<current?" done":"");
+    b.textContent = i+1;
+    b.onclick = ()=>jumpTo(i);
+    c.appendChild(b);
+  });
+  const active = c.querySelector(".active");
+  if(active) active.scrollIntoView({inline:"center",block:"nearest"});
+  setProgress(current/Math.max(sentences.length-1,1));
+}
+
+function jumpTo(i){
+  if(i<0||i>=sentences.length) return;
+  current=i;
+  startPlayback();
+}
+
+window.onload = ()=>{
+  preloadVoices();
+  topicInput.value = localStorage.getItem("topic")||"";
+  modeSelect.value = mode;
+  showSettings();
+  renderTechniques();
+  loadMode();
+};
+
+/* ═══════════════════════════════ CONTROLS ═══════════════════════════ */
+function setPlayState(isPlaying){
+  playing = isPlaying;
+  if(isPlaying){
+    toggleBtn.innerHTML="⏸ &nbsp;PAUSE";
+    toggleBtn.classList.add("paused");
+  } else {
+    toggleBtn.innerHTML = (mode==="new" && (!sentences.length||finished)) ? "✨ &nbsp;NEW SENTENCES" : "▶ &nbsp;PLAY";
+    toggleBtn.classList.remove("paused");
+  }
+}
+
+toggleBtn.onclick = ()=>{
+  if(playing){
+    stopPlayback(); setPlayState(false); releaseWakeLock();
+  } else {
+    if(mode==="new" && (!sentences.length||finished)) generate();
+    else if(sentences.length) startPlayback();
+    else setStatus("Nothing saved yet");
+  }
+};
+document.getElementById("prev").onclick = ()=>jumpTo(current-1);
+document.getElementById("next").onclick = ()=>jumpTo(current+1);
+// Changing technique or topic makes the main button write a new set
+function needNewSet(){
+  if(playing) return;   // used from the next set
+  stopPlayback();
+  finished=true;
+  setPlayState(false);
+}
+topicInput.oninput = needNewSet;
+
+function stopPlayback(){
+  jobId++;
+  speakAborted=true; playing=false;
+  try{ speechSynthesis.cancel(); }catch(e){}
+  hideLoading();
+}
+
+/* ═══════════════════════════════ VOICES ═════════════════════════════ */
+function preloadVoices(){ voices = speechSynthesis.getVoices(); }
+speechSynthesis.onvoiceschanged = ()=>{ voices = speechSynthesis.getVoices(); };
+
+function getBestVoice(lang){
+  if(!voices.length) voices = speechSynthesis.getVoices();
+  return voices.find(v=>v.lang===lang)
+      || voices.find(v=>v.lang.startsWith(lang.split("-")[0]))
+      || null;
+}
+
+/* ═══════════════════════════════ AI ════════════════════════════════ */
+// Counts words, ignoring stand-alone dashes and dots
+function wordsOk(text){
+  const n = String(text).split(/\s+|—/).filter(w=>/[A-Za-z0-9]/.test(w)).length;
+  return n>=8 && n<=14;
+}
+
+async function generate(){
+  if(!GEMINI_KEY){ alert("Enter Gemini API key first"); return; }
+
+  stopPlayback();
+  const job = jobId;
+  playing = true;
+  setPlayState(true);
+  await enableWakeLock();
+  const topic = topicInput.value.trim();
+  localStorage.setItem("topic",topic);
+  setStatus("Writing new sentences…");
+
+  const used = readStore("used_v2");
+  const task = technique==="Mix"
+    ? "Write one sentence for each of these techniques: "+nextMix().join("; ")
+    : "All 10 sentences must use this technique: "+technique;
+  const prompt = `You are a spoken English coach for a Hindi speaker.
+Write 10 natural, everyday English sentences to practise speaking aloud.
+TOPIC: ${topic||"daily life"}
+${task}
+RULES:
+1. Each "en" sentence MUST be 8-14 words, simple and conversational
+   Vary the wording: no two sentences may use the same opener or signature phrase
+   Sound like friends or colleagues talking: use contractions and everyday words
+   Never write textbook, essay or presentation language
+   Each sentence must fit a concrete everyday moment and clearly show its technique
+2. "hi" is how people really say it in spoken Hindi (Devanagari); use common English words like "idea" or "meeting" instead of bookish Hindi
+3. "tech" is the technique name used
+4. "part" is the exact words copied from "en" that show the technique
+5. Do not repeat these: ${used.join(" | ")}
+
+Return ONLY a JSON array like:
+[{"tech":"<technique name>","hi":"...","en":"...","part":"..."}]`;
+
+  const found = [];
+  let m = 0, failures = 0;
+  while(job===jobId){
+    try{
+      const res = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/"+MODELS[m]+":generateContent?key="+GEMINI_KEY,
+        { method:"POST", headers:{"Content-Type":"application/json"},
+          signal:AbortSignal.timeout(30000),
+          body:JSON.stringify({
+            contents:[{parts:[{text:prompt}]}],
+            generationConfig:{responseMimeType:"application/json"}
+          }) }
+      );
+      if(job!==jobId) return;
+      if(res.status===403||res.status===404){          // try next model
+        if(++m<MODELS.length) continue;
+        return giveUp("❌ No model available for this key");
+      }
+      if(res.status===400||res.status===401)           // retrying will not help
+        return giveUp("❌ Request rejected — check key");
+      const data = await res.json();
+      if(!data.candidates) throw new Error("No candidates: "+JSON.stringify(data));
+      let raw = data.candidates[0].content.parts[0].text;
+      raw = raw.substring(raw.indexOf("["),raw.lastIndexOf("]")+1);
+      const good = JSON.parse(raw).filter(x=>x&&x.hi&&x.en&&wordsOk(x.en)&&!found.some(f=>f.en===x.en));
+      if(job!==jobId) return;
+      if(!good.length) throw new Error("No usable sentences");
+      found.push(...good);
+      if(found.length<10) continue;                    // top up to 10
+
+      sentences = found.slice(0,10);
+      current = 0;
+      localStorage.setItem("last_sentence",0);
+      localStorage.setItem("last_set_v2",JSON.stringify(sentences));
+      localStorage.setItem("used_v2",JSON.stringify(used.concat(sentences.map(x=>x.en)).slice(-40)));
+      startPlayback();
+      return;
+    }catch(e){
+      if(job!==jobId) return;
+      console.warn(e);
+      const wait = Math.min(2000*2**failures++, 60000);
+      setStatus("Retrying in "+wait/1000+"s…");
+      await sleep(wait);
+    }
+  }
+}
+
+function giveUp(message){
+  stopPlayback();
+  setPlayState(false);
+  releaseWakeLock();
+  setStatus(message);
+}
+
+/* ═══════════════════════════════ PLAYBACK ═══════════════════════════ */
+async function startPlayback(){
+  if(!sentences.length) return;
+  stopPlayback();
+  const run = jobId;
+  await sleep(130);
+  if(run!==jobId) return;
+  playing=true; speakAborted=false; finished=false;
+  setPlayState(true);
+  await enableWakeLock();
+
+  while(current<sentences.length){
+    if(!playing || run!==jobId) return;
+    renderList();
+    await showSentence(sentences[current],run);
+    if(!playing || run!==jobId) return;
+    current++;
+  }
+
+  current=0;
+  if(mode==="revise"){ startPlayback(); return; }   // loop the saved lines
+  finished=true;
+  localStorage.setItem("last_sentence",0);
+  generate();   // next set, until you press Pause or close the page
+}
+
+function markPart(s){
+  const at = s.part ? s.en.indexOf(s.part) : -1;
+  if(at<0) return;
+  const m = document.createElement("mark");
+  m.textContent = s.part;
+  englishBox.textContent = "";
+  englishBox.append(s.en.slice(0,at), m, s.en.slice(at+s.part.length));
+}
+
+async function showSentence(s,run){
+  const stopped = ()=>!playing || run!==jobId;
+  if(mode==="new") localStorage.setItem("last_sentence",current);
+  englishBox.classList.remove("show");
+  tagBox.textContent = s.tech||technique;
+
+  await fade(hindiBox,s.hi);
+  if(stopped()) return;
+  await speakText(s.hi,"hi-IN");
+  if(stopped()) return;
+
+  setStatus("Your turn: say it in English");
+  await sleep(settings.think*1000);
+  if(stopped()) return;
+
+  setStatus("Line "+(current+1)+" of "+sentences.length);
+  await fade(englishBox,s.en);
+  if(stopped()) return;
+  markPart(s);
+  await speakText(s.en,"en-US");
+  if(stopped()) return;
+
+  if(mode==="new") remember(s);
+  await sleep(settings.rest*1000);
+}
+
+/* ═══════════════════════════════ SPEECH (Android safe) ══════════════ */
+function speakText(text,lang){
+  return new Promise(resolve=>{
+    if(!playing){ resolve(); return; }
+    speechSynthesis.cancel();
+
+    setTimeout(()=>{
+      if(!playing){ resolve(); return; }
+
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang;
+      u.rate = settings.speed;
+      const v = getBestVoice(lang);
+      if(v) u.voice = v;
+
+      let done=false;
+      const finish=()=>{ if(!done){ done=true; clearTimeout(wd); resolve(); } };
+
+      // Watchdog — Android Chrome stalls silently
+      const words = text.split(" ").length;
+      const wd = setTimeout(()=>{
+        speechSynthesis.cancel(); finish();
+      }, Math.max(words*660,3500)/settings.speed+2000);
+
+      u.onend   = finish;
+      u.onerror = finish; // "interrupted" on cancel is normal on Android
+
+      speechSynthesis.speak(u);
+    },160); // 160ms gap critical for Android Chrome
+  });
+}
+</script>
+</body>
+</html>
