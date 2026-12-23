@@ -309,10 +309,10 @@ const TECHNIQUES = [
 let technique = localStorage.getItem("technique")||"Mix";
 if(technique!=="Mix" && !TECHNIQUES.includes(technique)) technique="Mix";
 
-// Mix takes the next 8 from a shuffled queue, so all techniques come up in turn.
+// Mix takes the next 10 from a shuffled queue, so all techniques come up in turn.
 function nextMix(){
   const queue = readStore("mix_queue").filter(t=>TECHNIQUES.includes(t));
-  if(queue.length<8){
+  if(queue.length<10){
     const rest = TECHNIQUES.filter(t=>!queue.includes(t));
     for(let i=rest.length-1;i>0;i--){
       const j = Math.floor(Math.random()*(i+1));
@@ -320,7 +320,7 @@ function nextMix(){
     }
     queue.push(...rest);
   }
-  const picked = queue.splice(0,8);
+  const picked = queue.splice(0,10);
   localStorage.setItem("mix_queue",JSON.stringify(queue));
   return picked;
 }
@@ -378,7 +378,14 @@ async function enableWakeLock(){
   try{
     if(wakeLock && !wakeLock.released) return;
     wakeLock = await navigator.wakeLock.request('screen');
-  }catch(e){}
+    wakeLock.addEventListener?.('release',()=>{
+      if(playing && document.visibilityState==="visible") enableWakeLock();
+    });
+  }catch(e){ setStatus("⚠️ Can't keep screen awake"); }
+}
+function releaseWakeLock(){
+  try{ wakeLock?.release(); }catch(e){}
+  wakeLock=null;
 }
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible" && playing) enableWakeLock();
@@ -449,7 +456,7 @@ function setPlayState(isPlaying){
 
 toggleBtn.onclick = ()=>{
   if(playing){
-    stopPlayback(); setPlayState(false);
+    stopPlayback(); setPlayState(false); releaseWakeLock();
   } else {
     if(!sentences.length||finished) generate();
     else startPlayback();
@@ -459,6 +466,7 @@ document.getElementById("prev").onclick = ()=>jumpTo(current-1);
 document.getElementById("next").onclick = ()=>jumpTo(current+1);
 // Changing technique or topic makes the main button write a new set
 function needNewSet(){
+  if(playing) return;   // used from the next set
   stopPlayback();
   finished=true;
   setPlayState(false);
@@ -494,19 +502,20 @@ async function generate(){
   if(!GEMINI_KEY){ alert("Enter Gemini API key first"); return; }
 
   stopPlayback();
-  setPlayState(false);
   const job = jobId;
+  playing = true;
+  setPlayState(true);
+  await enableWakeLock();
   const topic = topicInput.value.trim();
   localStorage.setItem("topic",topic);
-  showLoading("Writing new sentences…");
-  setStatus("Thinking…");
+  setStatus("Writing new sentences…");
 
   const used = readStore("used_v2");
   const task = technique==="Mix"
     ? "Write one sentence for each of these techniques: "+nextMix().join("; ")
-    : "All 8 sentences must use this technique: "+technique;
+    : "All 10 sentences must use this technique: "+technique;
   const prompt = `You are a spoken English coach for a Hindi speaker.
-Write 8 natural, everyday English sentences to practise speaking aloud.
+Write 10 natural, everyday English sentences to practise speaking aloud.
 TOPIC: ${topic||"daily life"}
 ${task}
 RULES:
@@ -523,55 +532,58 @@ RULES:
 Return ONLY a JSON array like:
 [{"tech":"<technique name>","hi":"...","en":"...","part":"..."}]`;
 
-  for(const model of MODELS){
-    for(let attempt=0;attempt<3;attempt++){
-      try{
-        const res = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent?key="+GEMINI_KEY,
-          { method:"POST", headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({
-              contents:[{parts:[{text:prompt}]}],
-              generationConfig:{responseMimeType:"application/json"}
-            }) }
-        );
-        if(job!==jobId) return;
-        if(res.status===403||res.status===404) break;   // try next model
-        if(res.status===400||res.status===401){          // retrying will not help
-          hideLoading();
-          setStatus("❌ Request rejected — check key");
-          return;
-        }
-        const data = await res.json();
-        if(!data.candidates) throw new Error("No candidates: "+JSON.stringify(data));
-        let raw = data.candidates[0].content.parts[0].text;
-        raw = raw.substring(raw.indexOf("["),raw.lastIndexOf("]")+1);
-        const parsed = JSON.parse(raw).filter(x=>x&&x.hi&&x.en&&wordsOk(x.en));
-        if(parsed.length<6) throw new Error("Too few 8-14 word sentences");
-        if(job!==jobId) return;
-        sentences = parsed;
-        current = 0;
-        localStorage.setItem("last_set_v2",JSON.stringify(parsed));
-        localStorage.setItem("used_v2",JSON.stringify(used.concat(parsed.map(x=>x.en)).slice(-40)));
-        hideLoading();
-        setStatus(parsed.length+" new lines");
-        startPlayback();
-        return;
-      }catch(e){
-        if(job!==jobId) return;
-        console.warn(model+" attempt "+(attempt+1)+" failed:",e);
-        if(attempt===2){
-          hideLoading();
-          setStatus("❌ AI failed — check key/network");
-          return;
-        }
-        showLoading("Retry "+(attempt+1)+"/2…");
-        await sleep(1600);
-        if(job!==jobId) return;
+  const found = [];
+  let m = 0, failures = 0;
+  while(job===jobId){
+    try{
+      const res = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/"+MODELS[m]+":generateContent?key="+GEMINI_KEY,
+        { method:"POST", headers:{"Content-Type":"application/json"},
+          signal:AbortSignal.timeout(30000),
+          body:JSON.stringify({
+            contents:[{parts:[{text:prompt}]}],
+            generationConfig:{responseMimeType:"application/json"}
+          }) }
+      );
+      if(job!==jobId) return;
+      if(res.status===403||res.status===404){          // try next model
+        if(++m<MODELS.length) continue;
+        return giveUp("❌ No model available for this key");
       }
+      if(res.status===400||res.status===401)           // retrying will not help
+        return giveUp("❌ Request rejected — check key");
+      const data = await res.json();
+      if(!data.candidates) throw new Error("No candidates: "+JSON.stringify(data));
+      let raw = data.candidates[0].content.parts[0].text;
+      raw = raw.substring(raw.indexOf("["),raw.lastIndexOf("]")+1);
+      const good = JSON.parse(raw).filter(x=>x&&x.hi&&x.en&&wordsOk(x.en)&&!found.some(f=>f.en===x.en));
+      if(job!==jobId) return;
+      if(!good.length) throw new Error("No usable sentences");
+      found.push(...good);
+      if(found.length<10) continue;                    // top up to 10
+
+      sentences = found.slice(0,10);
+      current = 0;
+      localStorage.setItem("last_sentence",0);
+      localStorage.setItem("last_set_v2",JSON.stringify(sentences));
+      localStorage.setItem("used_v2",JSON.stringify(used.concat(sentences.map(x=>x.en)).slice(-40)));
+      startPlayback();
+      return;
+    }catch(e){
+      if(job!==jobId) return;
+      console.warn(e);
+      const wait = Math.min(2000*2**failures++, 60000);
+      setStatus("Retrying in "+wait/1000+"s…");
+      await sleep(wait);
     }
   }
-  hideLoading();
-  setStatus("❌ No model available for this key");
+}
+
+function giveUp(message){
+  stopPlayback();
+  setPlayState(false);
+  releaseWakeLock();
+  setStatus(message);
 }
 
 /* ═══════════════════════════════ PLAYBACK ═══════════════════════════ */
@@ -596,9 +608,7 @@ async function startPlayback(){
   current=0;
   finished=true;
   localStorage.setItem("last_sentence",0);
-  setPlayState(false);
-  setStatus("🎉 Set finished!");
-  setProgress(1);
+  generate();   // next set, until you press Pause or close the page
 }
 
 function markPart(s){
