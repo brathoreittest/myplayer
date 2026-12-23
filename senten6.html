@@ -100,11 +100,6 @@ select{
   border:1px solid var(--border);border-radius:10px;
   background:var(--surface2);color:var(--text);outline:none;
 }
-.gen-btn{
-  width:100%;height:48px;margin-top:10px;border:none;border-radius:10px;
-  background:var(--accent2);color:#fff;font:600 15px 'DM Sans',sans-serif;cursor:pointer;
-}
-.gen-btn:active{opacity:.8;}
 .sub-tag{font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:4px;min-height:16px;}
 .sub-en mark{background:none;color:#ffb3c0;font-weight:600;}
 
@@ -242,7 +237,6 @@ select{
     <select id="techSelect"></select>
     <div class="card-label" style="margin-top:12px">Topic (optional)</div>
     <input type="text" id="topicInput" placeholder="e.g. job interview, shopping, office call">
-    <button class="gen-btn" id="genBtn">✨ New sentences</button>
   </div>
 
   <!-- SENTENCE LIST (hidden until generated) -->
@@ -273,7 +267,7 @@ select{
 <script>
 /* ═══════════════════════════════ STATE ═══════════════════════════════ */
 let GEMINI_KEY = localStorage.getItem("gemini_key")||"";
-let current=0;
+let current=0, finished=false;
 let sentences=[],playing=false,speakAborted=false;
 let voices=[];
 let jobId=0; // lets an old AI request or playback be ignored
@@ -404,7 +398,7 @@ function renderTechniques(){
     c.appendChild(o);
   });
   c.value = technique;
-  c.onchange = ()=>{ technique=c.value; localStorage.setItem("technique",technique); };
+  c.onchange = ()=>{ technique=c.value; localStorage.setItem("technique",technique); needNewSet(); };
 }
 
 function renderList(){
@@ -433,11 +427,12 @@ function jumpTo(i){
 window.onload = ()=>{
   preloadVoices();
   topicInput.value = localStorage.getItem("topic")||"";
-  sentences = readStore("last_set");
+  sentences = readStore("last_set_v2");
   current = Number(localStorage.getItem("last_sentence"))||0;
   if(current>=sentences.length) current=0;
   renderTechniques();
   renderList();
+  setPlayState(false);
 };
 
 /* ═══════════════════════════════ CONTROLS ═══════════════════════════ */
@@ -447,7 +442,7 @@ function setPlayState(isPlaying){
     toggleBtn.innerHTML="⏸ &nbsp;PAUSE";
     toggleBtn.classList.add("paused");
   } else {
-    toggleBtn.innerHTML="▶ &nbsp;PLAY";
+    toggleBtn.innerHTML = (!sentences.length||finished) ? "✨ &nbsp;NEW SENTENCES" : "▶ &nbsp;PLAY";
     toggleBtn.classList.remove("paused");
   }
 }
@@ -456,13 +451,19 @@ toggleBtn.onclick = ()=>{
   if(playing){
     stopPlayback(); setPlayState(false);
   } else {
-    if(sentences.length) startPlayback();
-    else generate();
+    if(!sentences.length||finished) generate();
+    else startPlayback();
   }
 };
 document.getElementById("prev").onclick = ()=>jumpTo(current-1);
 document.getElementById("next").onclick = ()=>jumpTo(current+1);
-document.getElementById("genBtn").onclick = ()=>generate();
+// Changing technique or topic makes the main button write a new set
+function needNewSet(){
+  stopPlayback();
+  finished=true;
+  setPlayState(false);
+}
+topicInput.oninput = needNewSet;
 
 function stopPlayback(){
   jobId++;
@@ -500,7 +501,7 @@ async function generate(){
   showLoading("Writing new sentences…");
   setStatus("Thinking…");
 
-  const used = readStore("used");
+  const used = readStore("used_v2");
   const task = technique==="Mix"
     ? "Write one sentence for each of these techniques: "+nextMix().join("; ")
     : "All 8 sentences must use this technique: "+technique;
@@ -511,7 +512,10 @@ ${task}
 RULES:
 1. Each "en" sentence MUST be 8-14 words, simple and conversational
    Vary the wording: no two sentences may use the same opener or signature phrase
-2. "hi" is a natural Hindi translation in Devanagari
+   Sound like friends or colleagues talking: use contractions and everyday words
+   Never write textbook, essay or presentation language
+   Each sentence must fit a concrete everyday moment and clearly show its technique
+2. "hi" is how people really say it in spoken Hindi (Devanagari); use common English words like "idea" or "meeting" instead of bookish Hindi
 3. "tech" is the technique name used
 4. "part" is the exact words copied from "en" that show the technique
 5. Do not repeat these: ${used.join(" | ")}
@@ -546,8 +550,8 @@ Return ONLY a JSON array like:
         if(job!==jobId) return;
         sentences = parsed;
         current = 0;
-        localStorage.setItem("last_set",JSON.stringify(parsed));
-        localStorage.setItem("used",JSON.stringify(used.concat(parsed.map(x=>x.en)).slice(-40)));
+        localStorage.setItem("last_set_v2",JSON.stringify(parsed));
+        localStorage.setItem("used_v2",JSON.stringify(used.concat(parsed.map(x=>x.en)).slice(-40)));
         hideLoading();
         setStatus(parsed.length+" new lines");
         startPlayback();
@@ -577,7 +581,7 @@ async function startPlayback(){
   const run = jobId;
   await sleep(130);
   if(run!==jobId) return;
-  playing=true; speakAborted=false;
+  playing=true; speakAborted=false; finished=false;
   setPlayState(true);
   await enableWakeLock();
 
@@ -590,6 +594,7 @@ async function startPlayback(){
   }
 
   current=0;
+  finished=true;
   localStorage.setItem("last_sentence",0);
   setPlayState(false);
   setStatus("🎉 Set finished!");
