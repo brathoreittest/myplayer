@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SubTrainer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+Devanagari:wght@400;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0f;
+  --surface:#13131a;
+  --surface2:#1c1c28;
+  --border:#2a2a3d;
+  --accent:#ff3c5f;
+  --accent2:#7c5cff;
+  --text:#f0f0f8;
+  --muted:#6b6b8a;
+  --radius:14px;
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+
+html,body{
+  height:100%;
+  background:var(--bg);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  overflow-x:hidden;
+  overscroll-behavior:none;
+}
+
+/* ── HEADER ── */
+.header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 16px 12px;
+  border-bottom:1px solid var(--border);
+  background:var(--bg);
+  position:sticky;top:0;z-index:50;
+}
+.logo{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:28px;letter-spacing:3px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.status-pill{
+  font-size:11px;font-weight:600;letter-spacing:.4px;
+  padding:5px 11px;border-radius:20px;
+  background:var(--surface2);color:var(--muted);
+  border:1px solid var(--border);
+  max-width:165px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* ── SCROLL BODY ── */
+.scroll-body{
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  padding:14px 14px calc(240px + var(--safe-bottom));
+}
+
+/* ── CARD ── */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px;
+  margin-bottom:12px;
+}
+.card-label{
+  font-size:10px;font-weight:600;letter-spacing:1.2px;
+  text-transform:uppercase;color:var(--muted);
+  margin-bottom:10px;
+}
+
+/* ── INPUT ROW ── */
+.input-row{display:flex;gap:8px;align-items:center;}
+input[type=password],input[type=text]{
+  flex:1;width:100%;padding:13px 14px;font-size:15px;
+  border:1px solid var(--border);border-radius:10px;
+  background:var(--surface2);color:var(--text);
+  font-family:inherit;outline:none;
+  -webkit-appearance:none;appearance:none;
+}
+input[type=password]:focus,input[type=text]:focus{border-color:var(--accent2);}
+
+.icon-btn{
+  width:50px;height:50px;border:none;border-radius:10px;
+  background:var(--accent2);color:#fff;font-size:20px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;flex-shrink:0;
+}
+.icon-btn:active{opacity:.8;}
+
+/* ── PRACTICE ── */
+.gen-btn{
+  width:100%;height:48px;margin-top:10px;border:none;border-radius:10px;
+  background:var(--accent2);color:#fff;font:600 15px 'DM Sans',sans-serif;cursor:pointer;
+}
+.gen-btn:active{opacity:.8;}
+.sub-tag{font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:4px;min-height:16px;}
+.sub-en mark{background:none;color:#ffb3c0;font-weight:600;}
+
+/* ── CHUNKS STRIP ── */
+.chunks-wrap{overflow:hidden;}
+.chunks-strip{
+  display:flex;gap:7px;
+  overflow-x:auto;-webkit-overflow-scrolling:touch;
+  padding:2px 0 4px;scrollbar-width:none;
+}
+.chunks-strip::-webkit-scrollbar{display:none;}
+.c-btn{
+  flex:0 0 auto;min-width:46px;height:38px;
+  border:1px solid var(--border);border-radius:8px;
+  background:var(--surface2);color:var(--muted);
+  font-size:13px;font-weight:600;cursor:pointer;
+}
+.c-btn.tech{padding:0 12px;}
+.c-btn.done{background:#152015;border-color:#2a452a;color:#5a9a5a;}
+.c-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.c-btn:active{opacity:.7;}
+
+/* ── BOTTOM BAR ── */
+.bottom-bar{
+  position:fixed;bottom:0;left:0;right:0;z-index:100;
+  background:var(--bg);
+  border-top:1px solid var(--border);
+  padding-bottom:var(--safe-bottom);
+}
+
+/* Progress */
+.progress-bar{height:3px;background:var(--surface2);}
+.progress-fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  transition:width .5s ease;width:0%;
+}
+
+/* Subtitle */
+.sub-area{
+  padding:14px 18px 10px;
+  min-height:106px;
+  display:flex;flex-direction:column;
+  justify-content:center;align-items:center;
+  text-align:center;
+}
+.sub-hi{
+  font-family:'Noto Sans Devanagari',sans-serif;
+  font-size:23px;font-weight:600;line-height:1.5;
+  color:#fff;opacity:0;transition:opacity .35s ease;min-height:34px;
+}
+.sub-en{
+  font-size:15px;line-height:1.5;
+  color:#9090b8;margin-top:6px;
+  opacity:0;transition:opacity .35s ease;min-height:22px;
+}
+.sub-hi.show,.sub-en.show{opacity:1;}
+
+/* Controls */
+.ctrl-row{
+  display:flex;align-items:center;gap:9px;
+  padding:10px 14px 12px;
+}
+.nav-btn{
+  width:52px;height:52px;
+  border:1px solid var(--border);border-radius:13px;
+  background:var(--surface2);color:var(--text);
+  font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.nav-btn:active{background:var(--border);}
+
+.play-btn{
+  flex:1;height:52px;border:none;border-radius:13px;
+  background:linear-gradient(135deg,var(--accent) 0%,#c0003a 100%);
+  color:#fff;font-family:'Bebas Neue',sans-serif;
+  font-size:23px;letter-spacing:2.5px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 4px 22px rgba(255,60,95,.28);
+  transition:opacity .15s;
+}
+.play-btn:active{opacity:.82;}
+.play-btn.paused{
+  background:linear-gradient(135deg,var(--accent2) 0%,#4a2acc 100%);
+  box-shadow:0 4px 22px rgba(124,92,255,.28);
+}
+
+/* ── LOADING OVERLAY ── */
+.loading{
+  display:none;position:fixed;inset:0;z-index:200;
+  background:rgba(10,10,15,.88);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  align-items:center;justify-content:center;flex-direction:column;gap:16px;
+}
+.loading.show{display:flex;}
+.spinner{
+  width:46px;height:46px;border-radius:50%;
+  border:3px solid var(--border);border-top-color:var(--accent);
+  animation:spin .75s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-msg{font-size:15px;color:var(--muted);letter-spacing:.3px;}
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-msg" id="loadingText">Processing…</div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">SubTrainer</div>
+  <div class="status-pill" id="statusPill">Ready</div>
+</div>
+
+<!-- SCROLLABLE AREA -->
+<div class="scroll-body">
+
+  <!-- API KEY -->
+  <div class="card">
+    <div class="card-label">Gemini API Key</div>
+    <div class="input-row">
+      <input type="password" id="apiKeyInput" placeholder="Paste your Gemini key…">
+      <button class="icon-btn" id="saveKeyBtn">💾</button>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="card">
+    <div class="card-label">Technique</div>
+    <div class="chunks-strip" id="techButtons"></div>
+    <div class="card-label" style="margin-top:12px">Topic (optional)</div>
+    <input type="text" id="topicInput" placeholder="e.g. job interview, shopping, office call">
+    <button class="gen-btn" id="genBtn">✨ New sentences</button>
+  </div>
+
+  <!-- SENTENCE LIST (hidden until generated) -->
+  <div class="card" id="chunkCard" style="display:none">
+    <div class="card-label">Sentences &mdash; <span id="chunkInfo"></span></div>
+    <div class="chunks-strip" id="chunkButtons"></div>
+  </div>
+
+</div><!-- /scroll-body -->
+
+<!-- FIXED BOTTOM BAR -->
+<div class="bottom-bar">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="sub-area">
+    <div class="sub-tag" id="tag"></div>
+    <div class="sub-hi" id="hindi"></div>
+    <div class="sub-en" id="english"></div>
+  </div>
+
+  <div class="ctrl-row">
+    <button class="nav-btn" id="prev">◀</button>
+    <button class="play-btn" id="toggle">▶ &nbsp;PLAY</button>
+    <button class="nav-btn" id="next">▶▶</button>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════ STATE ═══════════════════════════════ */
+let GEMINI_KEY = localStorage.getItem("gemini_key")||"";
+let current=0;
+let sentences=[],playing=false,speakAborted=false;
+let voices=[];
+let jobId=0; // lets an old AI request or playback be ignored
+
+const TECHNIQUES = {
+  "Mix":"Use all four techniques below, an equal number of each.",
+  "Launch Pads":"Launch Pads: start each sentence with a ready opener that buys thinking time, e.g. 'The thing is,', 'To be honest,', 'What I mean is,'.",
+  "Subject + Verb First":"Subject + Verb First: open with a clear subject and verb ('I need...', 'She works...'), then add details after them.",
+  "Live Repairs":"Live Repairs: show a speaker correcting themselves mid-sentence, e.g. '..., sorry, I mean ...', '..., or rather, ...', 'let me put it another way'.",
+  "High-Utility Chunks":"High-Utility Chunks: build each sentence around a very common multi-word phrase, e.g. 'I was wondering if', 'it depends on', 'I'm used to'."
+};
+let technique = localStorage.getItem("technique")||"Mix";
+if(!TECHNIQUES[technique]) technique="Mix";
+
+// Cheapest first. The next one is used only if a model is unavailable to your key.
+const MODELS = ["gemini-2.5-flash-lite","gemini-3.1-flash-lite","gemini-3.5-flash-lite"];
+
+const apiInput    = document.getElementById("apiKeyInput");
+const hindiBox    = document.getElementById("hindi");
+const englishBox  = document.getElementById("english");
+const toggleBtn   = document.getElementById("toggle");
+const statusPill  = document.getElementById("statusPill");
+const loadingDiv  = document.getElementById("loading");
+const loadingTxt  = document.getElementById("loadingText");
+const progressFill= document.getElementById("progressFill");
+const tagBox      = document.getElementById("tag");
+const topicInput  = document.getElementById("topicInput");
+
+if(GEMINI_KEY) apiInput.value = GEMINI_KEY;
+
+/* ═══════════════════════════════ UTILS ═══════════════════════════════ */
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+function setStatus(msg){ statusPill.textContent = msg; }
+
+function showLoading(msg){
+  loadingTxt.textContent = msg;
+  loadingDiv.classList.add("show");
+}
+function hideLoading(){ loadingDiv.classList.remove("show"); }
+
+function setProgress(frac){
+  progressFill.style.width = Math.min(Math.max(frac,0),1)*100+"%";
+}
+
+function fade(el,text){
+  return new Promise(r=>{
+    el.classList.remove("show");
+    setTimeout(()=>{ el.textContent=text; el.classList.add("show"); r(); },260);
+  });
+}
+
+/* ═══════════════════════════════ API KEY ═════════════════════════════ */
+document.getElementById("saveKeyBtn").onclick = ()=>{
+  const k = apiInput.value.trim();
+  if(!k){ setStatus("Enter key!"); return; }
+  localStorage.setItem("gemini_key",k);
+  GEMINI_KEY = k;
+  setStatus("Key saved ✅");
+};
+
+/* ═══════════════════════════════ WAKE LOCK ═══════════════════════════ */
+let wakeLock=null;
+async function enableWakeLock(){
+  try{
+    if(wakeLock && !wakeLock.released) return;
+    wakeLock = await navigator.wakeLock.request('screen');
+  }catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible" && playing) enableWakeLock();
+});
+
+/* ═══════════════════════════════ LIST ═══════════════════════════════ */
+function readStore(key){
+  try{ return JSON.parse(localStorage.getItem(key))||[]; }catch(e){ return []; }
+}
+
+function renderTechniques(){
+  const c = document.getElementById("techButtons");
+  c.innerHTML="";
+  Object.keys(TECHNIQUES).forEach(name=>{
+    const b = document.createElement("button");
+    b.className = "c-btn tech"+(name===technique?" active":"");
+    b.textContent = name;
+    b.onclick = ()=>{ technique=name; localStorage.setItem("technique",name); renderTechniques(); };
+    c.appendChild(b);
+  });
+}
+
+function renderList(){
+  const c = document.getElementById("chunkButtons");
+  c.innerHTML="";
+  document.getElementById("chunkCard").style.display = sentences.length?"block":"none";
+  document.getElementById("chunkInfo").textContent = sentences.length+" lines";
+  sentences.forEach((_,i)=>{
+    const b = document.createElement("button");
+    b.className = "c-btn"+(i===current?" active":i<current?" done":"");
+    b.textContent = i+1;
+    b.onclick = ()=>jumpTo(i);
+    c.appendChild(b);
+  });
+  const active = c.querySelector(".active");
+  if(active) active.scrollIntoView({inline:"center",block:"nearest"});
+  setProgress(current/Math.max(sentences.length-1,1));
+}
+
+function jumpTo(i){
+  if(i<0||i>=sentences.length) return;
+  current=i;
+  startPlayback();
+}
+
+window.onload = ()=>{
+  preloadVoices();
+  topicInput.value = localStorage.getItem("topic")||"";
+  sentences = readStore("last_set");
+  current = Number(localStorage.getItem("last_sentence"))||0;
+  if(current>=sentences.length) current=0;
+  renderTechniques();
+  renderList();
+};
+
+/* ═══════════════════════════════ CONTROLS ═══════════════════════════ */
+function setPlayState(isPlaying){
+  playing = isPlaying;
+  if(isPlaying){
+    toggleBtn.innerHTML="⏸ &nbsp;PAUSE";
+    toggleBtn.classList.add("paused");
+  } else {
+    toggleBtn.innerHTML="▶ &nbsp;PLAY";
+    toggleBtn.classList.remove("paused");
+  }
+}
+
+toggleBtn.onclick = ()=>{
+  if(playing){
+    stopPlayback(); setPlayState(false);
+  } else {
+    if(sentences.length) startPlayback();
+    else generate();
+  }
+};
+document.getElementById("prev").onclick = ()=>jumpTo(current-1);
+document.getElementById("next").onclick = ()=>jumpTo(current+1);
+document.getElementById("genBtn").onclick = ()=>generate();
+
+function stopPlayback(){
+  jobId++;
+  speakAborted=true; playing=false;
+  try{ speechSynthesis.cancel(); }catch(e){}
+  hideLoading();
+}
+
+/* ═══════════════════════════════ VOICES ═════════════════════════════ */
+function preloadVoices(){ voices = speechSynthesis.getVoices(); }
+speechSynthesis.onvoiceschanged = ()=>{ voices = speechSynthesis.getVoices(); };
+
+function getBestVoice(lang){
+  if(!voices.length) voices = speechSynthesis.getVoices();
+  return voices.find(v=>v.lang===lang)
+      || voices.find(v=>v.lang.startsWith(lang.split("-")[0]))
+      || null;
+}
+
+/* ═══════════════════════════════ AI ════════════════════════════════ */
+async function generate(){
+  if(!GEMINI_KEY){ alert("Enter Gemini API key first"); return; }
+
+  stopPlayback();
+  setPlayState(false);
+  const job = jobId;
+  const topic = topicInput.value.trim();
+  localStorage.setItem("topic",topic);
+  showLoading("Writing new sentences…");
+  setStatus("Thinking…");
+
+  const used = readStore("used");
+  const prompt = `You are a spoken English coach for a Hindi speaker.
+Write 8 natural, everyday English sentences to practise speaking aloud.
+TOPIC: ${topic||"daily life"}
+TECHNIQUE: ${technique==="Mix" ? TECHNIQUES.Mix+"\n"+Object.values(TECHNIQUES).slice(1).join("\n") : TECHNIQUES[technique]}
+RULES:
+1. Each sentence is 6-14 words, simple and conversational
+2. "hi" is a natural Hindi translation in Devanagari
+3. "tech" is the technique name used
+4. "part" is the exact words copied from "en" that show the technique
+5. Do not repeat these: ${used.join(" | ")}
+
+Return ONLY a JSON array like:
+[{"tech":"Launch Pads","hi":"...","en":"...","part":"..."}]`;
+
+  for(const model of MODELS){
+    for(let attempt=0;attempt<3;attempt++){
+      try{
+        const res = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent?key="+GEMINI_KEY,
+          { method:"POST", headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({
+              contents:[{parts:[{text:prompt}]}],
+              generationConfig:{responseMimeType:"application/json"}
+            }) }
+        );
+        if(job!==jobId) return;
+        if(res.status===403||res.status===404) break;   // try next model
+        if(res.status===400||res.status===401){          // retrying will not help
+          hideLoading();
+          setStatus("❌ Request rejected — check key");
+          return;
+        }
+        const data = await res.json();
+        if(!data.candidates) throw new Error("No candidates: "+JSON.stringify(data));
+        let raw = data.candidates[0].content.parts[0].text;
+        raw = raw.substring(raw.indexOf("["),raw.lastIndexOf("]")+1);
+        const parsed = JSON.parse(raw);
+        if(!Array.isArray(parsed)||parsed.length<3||!parsed.every(x=>x&&x.hi&&x.en)) throw new Error("Bad reply");
+        if(job!==jobId) return;
+        sentences = parsed;
+        current = 0;
+        localStorage.setItem("last_set",JSON.stringify(parsed));
+        localStorage.setItem("used",JSON.stringify(used.concat(parsed.map(x=>x.en)).slice(-40)));
+        hideLoading();
+        setStatus(parsed.length+" new lines");
+        startPlayback();
+        return;
+      }catch(e){
+        if(job!==jobId) return;
+        console.warn(model+" attempt "+(attempt+1)+" failed:",e);
+        if(attempt===2){
+          hideLoading();
+          setStatus("❌ AI failed — check key/network");
+          return;
+        }
+        showLoading("Retry "+(attempt+1)+"/2…");
+        await sleep(1600);
+        if(job!==jobId) return;
+      }
+    }
+  }
+  hideLoading();
+  setStatus("❌ No model available for this key");
+}
+
+/* ═══════════════════════════════ PLAYBACK ═══════════════════════════ */
+async function startPlayback(){
+  if(!sentences.length) return;
+  stopPlayback();
+  const run = jobId;
+  await sleep(130);
+  if(run!==jobId) return;
+  playing=true; speakAborted=false;
+  setPlayState(true);
+  await enableWakeLock();
+
+  while(current<sentences.length){
+    if(!playing || run!==jobId) return;
+    renderList();
+    await showSentence(sentences[current],run);
+    if(!playing || run!==jobId) return;
+    current++;
+  }
+
+  current=0;
+  localStorage.setItem("last_sentence",0);
+  setPlayState(false);
+  setStatus("🎉 Set finished!");
+  setProgress(1);
+}
+
+function markPart(s){
+  const at = s.part ? s.en.indexOf(s.part) : -1;
+  if(at<0) return;
+  const m = document.createElement("mark");
+  m.textContent = s.part;
+  englishBox.textContent = "";
+  englishBox.append(s.en.slice(0,at), m, s.en.slice(at+s.part.length));
+}
+
+async function showSentence(s,run){
+  const stopped = ()=>!playing || run!==jobId;
+  localStorage.setItem("last_sentence",current);
+  englishBox.classList.remove("show");
+  tagBox.textContent = s.tech||technique;
+
+  await fade(hindiBox,s.hi);
+  if(stopped()) return;
+  await speakText(s.hi,"hi-IN");
+  if(stopped()) return;
+
+  setStatus("Your turn: say it in English");
+  await sleep(6000);
+  if(stopped()) return;
+
+  setStatus("Line "+(current+1)+" of "+sentences.length);
+  await fade(englishBox,s.en);
+  if(stopped()) return;
+  markPart(s);
+  await speakText(s.en,"en-US");
+  if(stopped()) return;
+
+  await sleep(2500);
+}
+
+/* ═══════════════════════════════ SPEECH (Android safe) ══════════════ */
+function speakText(text,lang){
+  return new Promise(resolve=>{
+    if(!playing){ resolve(); return; }
+    speechSynthesis.cancel();
+
+    setTimeout(()=>{
+      if(!playing){ resolve(); return; }
+
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang;
+      u.rate = 0.9;
+      const v = getBestVoice(lang);
+      if(v) u.voice = v;
+
+      let done=false;
+      const finish=()=>{ if(!done){ done=true; clearTimeout(wd); resolve(); } };
+
+      // Watchdog — Android Chrome stalls silently
+      const words = text.split(" ").length;
+      const wd = setTimeout(()=>{
+        speechSynthesis.cancel(); finish();
+      }, Math.max(words*660,3500)+2000);
+
+      u.onend   = finish;
+      u.onerror = finish; // "interrupted" on cancel is normal on Android
+
+      speechSynthesis.speak(u);
+    },160); // 160ms gap critical for Android Chrome
+  });
+}
+</script>
+</body>
+</html>
