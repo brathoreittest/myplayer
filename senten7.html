@@ -621,8 +621,8 @@ async function generate(){
 
   const used = readStore("used_v2");
   const task = technique==="Mix"
-    ? "Write one sentence for each of these techniques: "+nextMix().join("; ")
-    : "All 10 sentences must use this technique: "+technique;
+    ? "Write one sentence for each of these sentences type techniques: "+nextMix().join("; ")
+    : "All 10 sentences must use this sentence type technique: "+technique;
   const prompt = `You are a spoken English coach for a Hindi speaker.
 Write 10 natural, everyday English sentences to practise speaking aloud.
 TOPIC: ${topic||"daily life"}
